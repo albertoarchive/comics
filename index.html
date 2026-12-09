@@ -1021,7 +1021,7 @@ const seenGet = () => { try{ return JSON.parse(store.get('v:seen')||'{}'); }catc
 
 
 /* parecido de nombres español ↔ inglés */
-const ES2EN = {alta:'high',doctora:'doctor',princesa:'princess',imperio:'empire',republica:'republic',rebelion:'rebellion',guerras:'wars',guerra:'war',clon:'clone',clones:'clone',clonicas:'clone',lado:'side',oscuro:'dark',oscura:'dark',tiempos:'times',carmesi:'crimson',caballeros:'knights',caballero:'knight',antigua:'old',andante:'errant',consejo:'council',legado:'legacy',invasion:'invasion',amanecer:'dawn',relatos:'tales',cuentos:'tales',jedis:'jedi',sith:'sith',venganza:'revenge',amenaza:'menace',fantasma:'phantom',ataque:'attack',clasicos:'classic',academia:'academy',sombras:'shadows',heredero:'heir',busqueda:'quest',herederos:'heir',herederas:'heir',ojo:'eye',mente:'mind',esperanza:'hope',nueva:'new',retorno:'return',cazarrecompensas:'bounty',hunters:'hunters',mandaloriano:'mandalorian',resistencia:'resistance',aventuras:'adventures',tomo:'',vol:'',volumen:'',num:'',nº:''};
+const ES2EN = {alta:'high',doctora:'doctor',princesa:'princess',imperio:'empire',republica:'republic',rebelion:'rebellion',guerras:'wars',guerra:'war',clon:'clone',clones:'clone',clonicas:'clone',lado:'side',oscuro:'dark',oscura:'dark',tiempos:'times',carmesi:'crimson',caballeros:'knights',caballero:'knight',antigua:'old',andante:'errant',consejo:'council',legado:'legacy',invasion:'invasion',amanecer:'dawn',relatos:'tales',cuentos:'tales',jedis:'jedi',sith:'sith',venganza:'revenge',amenaza:'menace',fantasma:'phantom',ataque:'attack',clasicos:'classic',academia:'academy',sombras:'shadows',heredero:'heir',busqueda:'quest',herederos:'heir',herederas:'heir',ojo:'eye',mente:'mind',esperanza:'hope',nueva:'new',retorno:'return',cazarrecompensas:'bounty',hunters:'hunters',mandaloriano:'mandalorian',resistencia:'resistance',aventuras:'adventures',estrella:'star',prision:'prison',hijo:'son',castillo:'castle',castillos:'castle',muerte:'death',fantasmas:'ghosts',sombra:'shadow',regreso:'return',tomo:'',vol:'',volumen:'',num:'',nº:''};
 const NSTOP = new Set(['star','wars','de','del','la','las','el','los','y','and','the','of','a','en','un','una','con','por','para','dark','horse','marvel','comics','comic','legends','canon','tpb','omnibus']);
 function ntok(s){
   return new Set(String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9ñ ]+/g,' ').split(/\s+/)
@@ -1050,9 +1050,11 @@ function tlCatalog(){
   const films = [{id:'f1',src:'starwarstl',k:'film',c:'C',t:'The Mandalorian & Grogu',d:'Mandalorian and Grogu',y:14,era:'nueva'},{id:'f2',src:'starwarstl',k:'film',c:'C',t:'Starfighter',y:40,era:'primera'}];
   const xs = TL.filter(e=>e.x).map(e=>e.x);
   const keep = n => !xs.some(r=>r.test(n));
-  const REAL=/Age of (Republic|Rebellion|Resistance)|Quest of the Jedi|Cinestory|Screen Comix|Free Comic|Black, White|Rogue One –|Return of the Jedi –|War of the Bounty|Forces of Destiny|Thrawn|Manga|High Republic|Mandalorian|Clone Wars|Bad Batch|Flight of the Falcon/i;
+  const REAL=/Age of (Republic|Rebellion|Resistance)|Quest of the Jedi|Cinestory|Screen Comix|Free Comic|Black, White|Rogue One –|Return of the Jedi –|War of the Bounty|Forces of Destiny|Thrawn|Manga|High Republic|Mandalorian|Clone Wars|Bad Batch|Flight of the Falcon|Vader's Castle|Tales from the Death Star/i;
   const cc = runList().map(r=>({id:'rn'+r.i, src:'starwarstl', k:'comic', c:'C', t:r.name, nm:r.name, vol:r.a?r.name:undefined, rng:r.a?(r.a===r.b?'#'+r.a:'#'+r.a+'–'+r.b):'', a:r.a, b:r.b, y:r.y, ys:r.y+0.001+r.c*1e-6, short:!r.a && !REAL.test(r.name), era:eraFromY(r.y,'C'), n:r.a?(r.b-r.a+1)+' número'+(r.b>r.a?'s':''):''}));
-  const lg = DATA_LEG.filter(x=>keep(x[0])).map((x,i)=>({id:'lg'+i, src:'Wookieepedia (cronología Legends)', k:'comic', c:'L', t:x[0], y:x[1], ap:Math.abs(x[1])>=100, era:eraFromY(x[1],'L'), es:x[3], n:x[2]+' número'+(x[2]>1?'s':'')+(x[3]?' · en español: '+x[3]:'')}));
+  // «Darth Maul — Son of Dathomir» (4 números): se reconoce también como «Hijo de Dathomir» o como un «Darth Maul» corto sin año
+  cc.forEach(r=>{ if(/Son of Dathomir/i.test(r.nm)) r.m = (n,s)=>/dathomir/i.test(n) || (/^\s*(star wars\s*[-:]?\s*)?darth maul\s*$/i.test(n) && s && s.items.length<=4 && Math.max(...s.items.map(m=>m.issue||0))<=4 && !/2000|2017/.test(s.items.map(m=>m.name).join(' '))); });
+  const lg = DATA_LEG.filter(x=>keep(x[0]) && x[0]!=='Son of Dathomir').map((x,i)=>({id:'lg'+i, src:'Wookieepedia (cronología Legends)', k:'comic', c:'L', t:x[0], y:x[1], ap:Math.abs(x[1])>=100, era:eraFromY(x[1],'L'), es:x[3]||(x[0]==='Darth Vader and the Ghost Prison'?'Darth Vader y la prisión fantasma':undefined), n:x[2]+' número'+(x[2]>1?'s':'')+(x[3]?' · en español: '+x[3]:'')}));
   return [...cur, ...shows, ...films, ...cc, ...lg];
 }
 function tlMatch(cat){
@@ -1078,7 +1080,7 @@ function tlMatch(cat){
   cat.forEach(e=>{ const s = ml[e.id] && ser.find(x=>x.key===ml[e.id]); if(s){ out[e.id] = [s]; e.vol = s.name; } });
   cat.forEach(e=>{
     if(!e.m || out[e.id]) return;
-    const hit = ser.filter(s=>!claimed.has(s.key) && (typeof e.m==='function' ? e.m(s.name) : e.m.test(s.name)));
+    const hit = ser.filter(s=>!claimed.has(s.key) && (typeof e.m==='function' ? e.m(s.name, s) : e.m.test(s.name)));
     if(hit.length){ hit.forEach(s=>claimed.add(s.key)); out[e.id] = hit; }
   });
   // lo que queda: por parecido de nombre (español ↔ inglés) con el resto del catálogo
@@ -1155,7 +1157,7 @@ function renderTimeline(filter){
   const labels = {ruta:'Mi ruta', all:'Todo', film:'Películas', show:'Series', comic:'Cómics', canon:'Canon', leg:'Legends', short:'Relatos sueltos'};
   const route = rows.filter(inRoute), routeDone = route.filter(r=>r.s.done).length;
   const q2 = filter||'';
-  const shown = rows.filter(r=>vis(r) && (q2 || tests[f](r)) && (!fs || stests[fs](r)) && (!q2 || [r.e.t,r.e.es,r.e.nm,r.e.n].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q2.normalize('NFD').replace(/[\u0300-\u036f]/g,''))));
+  const shown = rows.filter(r=>vis(r) && ((q2 && f==='ruta') || tests[f](r)) && (!fs || stests[fs](r)) && (!q2 || [r.e.t,r.e.es,r.e.nm,r.e.n].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q2.normalize('NFD').replace(/[\u0300-\u036f]/g,''))));
   const nx = route.find(r=>!r.s.done);
   let nb = '';
   if(nx){ const e = nx.e, s = nx.s; let act = '', sub = '';

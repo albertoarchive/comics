@@ -1067,6 +1067,11 @@ function tlMatch(cat){
     const a = ntok(m.series||''), vt = ntok(v);
     const e = single.find(x=>{ const t = ntok(x.nm); return t.size>vt.size && nsim(a,t)>=0.95; });
     if(e){ (exact[e.id]=exact[e.id]||[]).push(m); taken.add(m.id); } });
+  // series que se reconocen por nombre aunque la portada las asigne a otro volumen
+  [[/ghost prison|prisi[oó]n fantasma/i, e=>e.t==='Darth Vader and the Ghost Prison'], [/son of dathomir|hijo de dathomir/i, e=>/Son of Dathomir/i.test(e.nm||'') && e.c==='C']].forEach(([re,pick])=>{
+    const e = cat.find(pick); if(!e || exact[e.id]) return;
+    const its = lib.filter(m=>!taken.has(m.id) && re.test([m.series,m.title,m.folder,m.name].filter(Boolean).join(' ')));
+    if(!its.length) return; its.forEach(m=>taken.add(m.id)); exact[e.id] = its; });
   Object.keys(exact).forEach(id=>{ const its = exact[id].sort(byIssue); out[id] = [{key:'x:'+id, name:its[0].series, items:its}]; claimed.add('x:'+id); });
   lib.forEach(m=>{ if(taken.has(m.id)) return; const v = volOf(m); if(v){ if(!byVol.has(v)) byVol.set(v,[]); byVol.get(v).push(m); } });
   const runsOf = v => cat.filter(x=>x.vol===v);

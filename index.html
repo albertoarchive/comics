@@ -130,6 +130,7 @@
   .badge.read{background:#2f9e6b;color:#fff}
   .dots{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;background:#000a;color:#fff;font-size:16px;line-height:30px;text-align:center;opacity:0;transition:.15s;backdrop-filter:blur(4px)}
   .dots.yr{right:42px;font-size:14px}
+  .dots.dl{top:auto;bottom:6px;font-size:14px}
   .tile:hover .dots,.dots:focus{opacity:1}
   @media (hover:none){.dots{opacity:1}}
 
@@ -1377,6 +1378,7 @@ function render(){
   main.innerHTML = html;
 
   main.querySelectorAll('[data-open]').forEach(el=>el.onclick = e => { if(e.target.closest('.dots')) return; openComic(el.dataset.open); });
+  main.querySelectorAll('[data-dl]').forEach(el=>el.onclick = e => { e.stopPropagation(); downloadComic(el.dataset.dl); });
   main.querySelectorAll('[data-yr]').forEach(el=>el.onclick = e => { e.stopPropagation(); changeYear(el.dataset.yr); });
   main.querySelectorAll('[data-edit]').forEach(el=>el.onclick = e => { e.stopPropagation(); editComic(el.dataset.edit); });
   main.querySelectorAll('[data-series]').forEach(el=>el.onclick = () => { if(view.sel){ const k=el.dataset.key; view.sel.has(k)?view.sel.delete(k):view.sel.add(k); render(); return; } view = {name:'series', series:el.dataset.series, desc:false, era:view.era}; q.text=''; $('q').value=''; render(); window.scrollTo(0,0); });
@@ -1502,10 +1504,23 @@ function gapTile(name, n, ec){
   const u = 'https://www.google.com/search?tbm=isch&q='+encodeURIComponent('Star Wars '+name+' #'+n+' cover');
   return `<div class="tile gap" style="--ec:${ec}"><div class="cover"><b>#${n}</b><span>Falta</span></div><div class="meta"><div class="nm">#${n}</div><div class="sub"><a href="${u}" target="_blank" rel="noopener">Ver portada ↗</a></div></div></div>`;
 }
+async function downloadComic(id){
+  const m = lib.find(x=>x.id===id); if(!m) return;
+  try{
+    status('Preparando «'+m.name+'»…');
+    const blob = await DB.getFile(id);
+    if(!blob) throw new Error('no hay archivo guardado');
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = m.name || (m.title||'comic')+'.cbz';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 60000);
+    status('Descargando «'+m.name+'»'); setTimeout(()=>status(''),3000);
+  }catch(e){ status('No se pudo descargar: '+(e.message||e)); setTimeout(()=>status(''),5000); }
+}
 function tile(m, showSeries, hideTitle, showPart){
   const p = pct(m);
   return `<div class="tile" style="--ec:${eraCol(eraOf(m))}" data-open="${m.id}"><div class="cover ${m.cover?'':'ph'}" ${coverStyle(m)}>${m.cover?'':phLetter(m)}
-    ${m.read?'<span class="badge read">Leído</span>':(m.pos>0?`<span class="badge">${p}%</span>`:'')}${m.issue!=null?`<button class="dots yr" data-yr="${m.id}" title="Cambiar año / volumen">📅</button>`:''}<button class="dots" data-edit="${m.id}" title="Editar">⋯</button></div>
+    ${m.read?'<span class="badge read">Leído</span>':(m.pos>0?`<span class="badge">${p}%</span>`:'')}${m.issue!=null?`<button class="dots yr" data-yr="${m.id}" title="Cambiar año / volumen">📅</button>`:''}<button class="dots dl" data-dl="${m.id}" title="Descargar este cómic">⬇</button><button class="dots" data-edit="${m.id}" title="Editar">⋯</button></div>
     <div class="meta"><div class="nm">${showSeries?esc(m.series)+' ':''}${esc(hideTitle?issueLabel(m)+(showPart&&titleBase(m.title).part!=null?' · Parte '+titleBase(m.title).part:''):fullLabel(m))}</div><div class="sub">${m.pages} págs.</div>
     ${p&&!m.read?`<div class="bar"><b style="width:${p}%"></b></div>`:''}</div></div>`;
 }

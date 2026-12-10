@@ -800,7 +800,7 @@ async function exportAll(){
   }catch(e){ if(e && e.name==='AbortError') return; status('No se pudo exportar: '+(e.message||e)); setTimeout(()=>status(''),6000); }
 }
 async function linkFolder(){
-  if(!window.showDirectoryPicker){ status('Este navegador no permite enlazar carpetas. Usa Chrome o Edge en el ordenador.'); setTimeout(()=>status(''),5000); return; }
+  if(!window.showDirectoryPicker){ status('Este móvil no permite enlazar carpetas. Pulsa ＋ Añadir y elige Google Drive en el selector de archivos; o usa Chrome/Edge en el ordenador.'); setTimeout(()=>status(''),9000); return; }
   let root = null; try{ root = await DB.kvGet('root'); }catch(e){}
   try{
     if(root){
@@ -1777,7 +1777,7 @@ $('bUndo').onclick = undoImport;
 $('fFiles').onchange = e => { importFiles(e.target.files); e.target.value=''; };
 $('fDir').onchange = e => { importFiles(e.target.files); e.target.value=''; };
 document.querySelectorAll('.tab').forEach(t=>t.onclick = () => { view = t.dataset.v==='tl' ? {name:'tl', f:(view.f||'ruta')} : {name:'home', era:'all'}; q.text=''; $('q').value=''; render(); window.scrollTo(0,0); });
-$('bExport').onclick = exportAll; if(!window.showDirectoryPicker) $('bExport').style.display='none'; $('bLink').onclick = linkFolder; if(!window.showDirectoryPicker) $('bLink').style.display='none'; if(!window.showDirectoryPicker){ const d=$('fDir'); if(d && d.parentElement) d.parentElement.style.display='none'; }
+$('bExport').onclick = exportAll; if(!window.showDirectoryPicker) $('bExport').style.display='none'; $('bLink').onclick = linkFolder; if(!window.showDirectoryPicker){ const d=$('fDir'); if(d && d.parentElement) d.parentElement.style.display='none'; }
 $('logo').onclick = () => { view={name:'home', era:'all'}; q.text=''; $('q').value=''; render(); window.scrollTo(0,0); };
 $('q').oninput = e => { q.text = e.target.value; if(view.name==='series') view={name:'home', era:view.era}; render(); };
 let dragN = 0;

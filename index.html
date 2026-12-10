@@ -37,6 +37,16 @@
   .search{flex:1;max-width:420px;margin-left:auto;position:relative}
   .search input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 16px;outline:0}
   .search input:focus{border-color:var(--acc)}
+  @media (max-width:700px){
+    header.top{flex-wrap:wrap;gap:8px 10px;padding:10px 14px}
+    .logo{flex:1 1 auto;min-width:0}
+    .tab{padding:7px 10px;font-size:10px}
+    .search{order:9;flex:1 1 100%;max-width:none;margin-left:0}
+    main{padding:20px 14px}
+    .btn{padding:9px 13px}
+    .tlnext .tx{min-width:0;flex:1 1 100%}
+    .tlsum .bar{width:100%}
+  }
   main{padding:28px clamp(16px,4vw,48px)}
   h2{font:700 15px var(--tech);letter-spacing:.14em;text-transform:uppercase;margin:0 0 18px;display:flex;align-items:center;gap:12px}
   h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--ec,var(--acc));box-shadow:0 0 12px var(--ec,var(--acc))}
@@ -1767,7 +1777,7 @@ $('bUndo').onclick = undoImport;
 $('fFiles').onchange = e => { importFiles(e.target.files); e.target.value=''; };
 $('fDir').onchange = e => { importFiles(e.target.files); e.target.value=''; };
 document.querySelectorAll('.tab').forEach(t=>t.onclick = () => { view = t.dataset.v==='tl' ? {name:'tl', f:(view.f||'ruta')} : {name:'home', era:'all'}; q.text=''; $('q').value=''; render(); window.scrollTo(0,0); });
-$('bExport').onclick = exportAll; if(!window.showDirectoryPicker) $('bExport').style.display='none'; $('bLink').onclick = linkFolder; if(!window.showDirectoryPicker) $('bLink').style.display='none';
+$('bExport').onclick = exportAll; if(!window.showDirectoryPicker) $('bExport').style.display='none'; $('bLink').onclick = linkFolder; if(!window.showDirectoryPicker) $('bLink').style.display='none'; if(!window.showDirectoryPicker){ const d=$('fDir'); if(d && d.parentElement) d.parentElement.style.display='none'; }
 $('logo').onclick = () => { view={name:'home', era:'all'}; q.text=''; $('q').value=''; render(); window.scrollTo(0,0); };
 $('q').oninput = e => { q.text = e.target.value; if(view.name==='series') view={name:'home', era:view.era}; render(); };
 let dragN = 0;

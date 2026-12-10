@@ -774,7 +774,7 @@ async function exportAll(){
     let done=0, skipped=0, fails=[];
     for(const m of all){
       try{
-        const blob = await DB.getFile(m.id); if(!blob){ fails.push(m.name); continue; }
+        const blob = await DB.getFile(m.id); if(!blob){ fails.push(m.name+' — no hay archivo guardado en el navegador'); continue; }
         const sub = m.folder ? await dir.getDirectoryHandle(clean(m.folder),{create:true}) : dir;
         const name = clean(m.name);
         let exists = false; try{ const f = await (await sub.getFileHandle(name)).getFile(); exists = f.size===blob.size; }catch(e){}
@@ -784,7 +784,8 @@ async function exportAll(){
       status('Exportando… '+(done+skipped+fails.length)+' de '+all.length);
     }
     try{ const w = await (await dir.getFileHandle('library.json',{create:true})).createWritable(); const toUrl = b => new Promise(r=>{ if(!b||typeof b==='string') return r(b||null); const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.onerror=()=>r(null); fr.readAsDataURL(b); }); const out=[]; for(const m of all) out.push({...m, cover:await toUrl(m.cover), pos:0, read:false, remote:undefined}); await w.write(JSON.stringify(out)); await w.close(); }catch(e){ fails.push('library.json — '+(e.message||e)); }
-    status('Exportados '+done+' cómics'+(skipped?(', '+skipped+' ya estaban'):'')+(fails.length?(', '+fails.length+' con error'):'')+'.'); setTimeout(()=>status(''),8000);
+    if(fails.length){ try{ const w = await (await dir.getFileHandle('errores-exportacion.txt',{create:true})).createWritable(); await w.write(fails.join('\n')); await w.close(); }catch(e){} }
+    status('Exportados '+done+' cómics'+(skipped?(', '+skipped+' ya estaban'):'')+(fails.length?(', '+fails.length+' con error. Primer error: '+fails[0]+'. La lista completa está en errores-exportacion.txt'):'')+'.'); setTimeout(()=>status(''),fails.length?30000:8000);
     if(fails.length) console.warn('Exportación con errores:', fails);
   }catch(e){ if(e && e.name==='AbortError') return; status('No se pudo exportar: '+(e.message||e)); setTimeout(()=>status(''),6000); }
 }

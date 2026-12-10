@@ -204,6 +204,7 @@
     <nav class="tabs"><button class="tab on" data-v="home">Biblioteca</button><button class="tab" data-v="tl">Cronología</button></nav>
     <div class="search"><input id="q" type="search" placeholder="Buscar serie, personaje o número…" autocomplete="off"></div>
     <label class="btn pri">＋ <span class="lbl">Añadir</span><input id="fFiles" type="file" multiple accept=".cbz,.cbr,.zip,.rar,.pdf"></label>
+    <button class="btn" id="bExport" title="Guarda una copia de todos tus cómics en una carpeta de tu disco (Chrome/Edge en ordenador)">💾 <span class="lbl">Exportar</span></button>
     <button class="btn" id="bLink" title="Lee los cómics desde una carpeta de Drive, Dropbox u OneDrive sin copiarlos al navegador (Chrome/Edge en ordenador)">🔗 <span class="lbl">Enlazar</span></button>
     <button class="btn" id="bUndo" title="Quita los cómics de la última importación" style="display:none">↩ <span class="lbl">Deshacer importación</span></button>
     <label class="btn" title="Importa una carpeta entera: cada subcarpeta será una serie">📁 <span class="lbl">Carpeta</span><input id="fDir" type="file" webkitdirectory multiple></label>
@@ -739,6 +740,29 @@ async function syncLinked(dir){
   await DB.kvSet('root', dir);
   if(!files.length){ status('No he encontrado .cbz, .cbr ni .pdf en esa carpeta.'); setTimeout(()=>status(''),4000); return; }
   await importFiles(files);
+}
+async function exportAll(){
+  if(!window.showDirectoryPicker){ status('Este navegador no permite elegir carpeta. Usa Chrome o Edge en el ordenador.'); setTimeout(()=>status(''),5000); return; }
+  try{
+    const all = (await DB.all()).filter(m=>!m.link);
+    if(!all.length){ status('No hay cómics guardados en el navegador para exportar.'); setTimeout(()=>status(''),4000); return; }
+    const dir = await window.showDirectoryPicker({mode:'readwrite'});
+    const clean = t => String(t||'').replace(/[\\/:*?"<>|]/g,'_').trim().slice(0,120) || 'sin-nombre';
+    let done=0, skipped=0, fails=[];
+    for(const m of all){
+      try{
+        const blob = await DB.getFile(m.id); if(!blob){ fails.push(m.name); continue; }
+        const sub = m.folder ? await dir.getDirectoryHandle(clean(m.folder),{create:true}) : dir;
+        const name = clean(m.name);
+        let exists = false; try{ const f = await (await sub.getFileHandle(name)).getFile(); exists = f.size===blob.size; }catch(e){}
+        if(exists){ skipped++; }
+        else{ const w = await (await sub.getFileHandle(name,{create:true})).createWritable(); await w.write(blob); await w.close(); done++; }
+      }catch(e){ fails.push(m.name+' — '+(e.message||e)); }
+      status('Exportando… '+(done+skipped+fails.length)+' de '+all.length);
+    }
+    status('Exportados '+done+' cómics'+(skipped?(', '+skipped+' ya estaban'):'')+(fails.length?(', '+fails.length+' con error'):'')+'.'); setTimeout(()=>status(''),8000);
+    if(fails.length) console.warn('Exportación con errores:', fails);
+  }catch(e){ if(e && e.name==='AbortError') return; status('No se pudo exportar: '+(e.message||e)); setTimeout(()=>status(''),6000); }
 }
 async function linkFolder(){
   if(!window.showDirectoryPicker){ status('Este navegador no permite enlazar carpetas. Usa Chrome o Edge en el ordenador.'); setTimeout(()=>status(''),5000); return; }
@@ -1718,7 +1742,7 @@ $('bUndo').onclick = undoImport;
 $('fFiles').onchange = e => { importFiles(e.target.files); e.target.value=''; };
 $('fDir').onchange = e => { importFiles(e.target.files); e.target.value=''; };
 document.querySelectorAll('.tab').forEach(t=>t.onclick = () => { view = t.dataset.v==='tl' ? {name:'tl', f:(view.f||'ruta')} : {name:'home', era:'all'}; q.text=''; $('q').value=''; render(); window.scrollTo(0,0); });
-$('bLink').onclick = linkFolder; if(!window.showDirectoryPicker) $('bLink').style.display='none';
+$('bExport').onclick = exportAll; if(!window.showDirectoryPicker) $('bExport').style.display='none'; $('bLink').onclick = linkFolder; if(!window.showDirectoryPicker) $('bLink').style.display='none';
 $('logo').onclick = () => { view={name:'home', era:'all'}; q.text=''; $('q').value=''; render(); window.scrollTo(0,0); };
 $('q').oninput = e => { q.text = e.target.value; if(view.name==='series') view={name:'home', era:view.era}; render(); };
 let dragN = 0;
